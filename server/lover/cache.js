@@ -1,45 +1,34 @@
-const loverCache = {
-  latestByLang: {},
-  refreshingByLang: {},
-}
+/**
+ * Legacy cache wrapper for StoryPal.
+ */
 
-function resolveLang(lang) {
-  return lang === 'en' ? 'en' : 'zh'
-}
+import {
+  clearStoryCache,
+  getCachedStoryMessage,
+  getLatestStoryMessage,
+  setCachedStoryMessage,
+} from '../story/cache.js'
 
 function getCachedLoverMessage(ttlMs, lang = 'zh') {
-  const entry = loverCache.latestByLang[resolveLang(lang)]
-  if (!entry?.message) return null
-  if (Date.now() - entry.latestAt >= ttlMs) return null
-  return entry.message
+  return getCachedStoryMessage(ttlMs, lang)
 }
 
 function setCachedLoverMessage(message, lang = message?.lang || 'zh') {
-  const activeLang = resolveLang(lang)
-  loverCache.latestByLang[activeLang] = {
-    message: {
-      ...message,
-      lang: activeLang,
-    },
-    latestAt: Date.now(),
-  }
+  return setCachedStoryMessage(message, lang)
 }
 
 function getLatestLoverMessage(lang = 'zh') {
-  return loverCache.latestByLang[resolveLang(lang)]?.message || null
+  return getLatestStoryMessage(lang)
 }
 
-function isLoverRefreshRunning(lang = 'zh') {
-  return Boolean(loverCache.refreshingByLang[resolveLang(lang)])
+function isLoverRefreshRunning() {
+  return false
 }
 
-function setLoverRefreshRunning(refreshing, lang = 'zh') {
-  loverCache.refreshingByLang[resolveLang(lang)] = Boolean(refreshing)
-}
+function setLoverRefreshRunning() {}
 
 function clearLoverCache() {
-  loverCache.latestByLang = {}
-  loverCache.refreshingByLang = {}
+  return clearStoryCache()
 }
 
 export {

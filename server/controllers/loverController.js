@@ -1,5 +1,5 @@
 /**
- * server/controllers/loverController.js — Virtual Lover API 控制器
+ * server/controllers/loverController.js — legacy compatibility controller
  *
  * 负责：
  * 1. 接收 HTTP 请求
@@ -17,7 +17,7 @@ function resolveLang(req) {
 
 /**
  * POST /api/lover/message
- * 生成虚拟助手消息
+ * 旧路径兼容：返回儿童安全故事伙伴消息
  */
 export async function handlePostMessage(req, res, next) {
   try {
@@ -42,7 +42,7 @@ export async function handlePostMessage(req, res, next) {
 
 /**
  * POST /api/lover/batch
- * 批量生成 10 条消息，供前端弹药池使用
+ * 旧路径兼容：批量生成故事灵感
  */
 export async function handlePostBatch(req, res, next) {
   try {
@@ -59,7 +59,7 @@ export async function handlePostBatch(req, res, next) {
 
 /**
  * DELETE /api/lover/memory
- * 清空所有对话记忆
+ * 旧路径兼容：清空故事记忆
  */
 export async function handleDeleteMemory(req, res, next) {
   try {

@@ -15,6 +15,7 @@ import express from 'express'
 import compression from 'compression'
 import { errorHandler } from './middleware/errorHandler.js'
 import loverRoutes from './routes/lover.js'
+import storyRoutes from './routes/story.js'
 import healthRoutes from './routes/health.js'
 import communityRoutes from './routes/community.js'
 import scriptsRoutes from './routes/scripts.js'
@@ -61,6 +62,7 @@ app.use((req, res, next) => {
 app.use(express.json())
 
 // ── API 路由 ──────────────────────────────────────────────
+app.use('/api/story', storyRoutes)
 app.use('/api/lover', loverRoutes)
 app.use('/api/health', healthRoutes)
 app.use('/api/community', communityRoutes)

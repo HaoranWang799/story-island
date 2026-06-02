@@ -4,6 +4,7 @@ dist/
 server/.env
 server/.env.*
 !server/.env.example
+server/data/storypal-memory-store.json
 public/.DS_Store
 public/images/.DS_Store
 public/images/covers/.DS_Store

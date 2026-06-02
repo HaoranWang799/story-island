@@ -1,64 +1,64 @@
-import { useState } from 'react'
+import { useEffect, useState } from 'react'
 import { useLocation, useNavigate } from 'react-router-dom'
-import { Activity, Pause, Play, ChevronDown } from 'lucide-react'
-import { useL } from '../i18n/useL'
+import { Pause, Play, RotateCcw } from 'lucide-react'
+import HeaderBar from '../components/ui/HeaderBar'
+import { TODAY_STORY } from '../data/storyContent'
 
-// 全屏播放器，无底部导航
 export default function PlayerPage() {
   const navigate = useNavigate()
   const location = useLocation()
-  const L = useL()
-  const [isPlaying, setIsPlaying] = useState(true)
+  const story = location.state?.story || TODAY_STORY
+  const [playing, setPlaying] = useState(false)
+  const [progress, setProgress] = useState(18)
 
-  const routeScript = location.state?.script
-  const title = routeScript?.title || L('午夜调教：主人的失控', 'Midnight Session: Losing Control')
-  const modeLabel = routeScript?.intensity || L('默认模式', 'Default Mode')
+  useEffect(() => {
+    if (!playing) return undefined
+    const timer = window.setInterval(() => {
+      setProgress((value) => (value >= 100 ? 100 : value + 1))
+    }, 180)
+    return () => window.clearInterval(timer)
+  }, [playing])
+
+  useEffect(() => {
+    if (progress >= 100) setPlaying(false)
+  }, [progress])
 
   return (
-    <div
-      className="fixed inset-0 z-50 bg-[#0B060C] text-white flex flex-col justify-between overflow-hidden"
-      onDoubleClick={() => navigate(-1)}
-    >
-      {/* 顶部信息 */}
-      <div className="p-6 flex justify-between items-start z-20 bg-gradient-to-b from-black/80 to-transparent">
-        <div>
-          <div className="text-[10px] text-[#FF7DAF] font-mono tracking-widest animate-pulse">
-            {location.state?.randomGenerated ? 'RANDOM_READY' : 'LINK_ACTIVE'}
+    <div className="min-h-screen bg-app-bg text-[#243245]">
+      <HeaderBar title="故事播放器" subtitle="Story Player" onBack={() => navigate(-1)} />
+      <main className="px-4 py-5">
+        <section className="rounded-[32px] border border-white bg-white/85 p-5 text-center shadow-[0_16px_34px_rgba(77,163,255,0.14)]">
+          <div className="mx-auto grid h-32 w-32 place-items-center rounded-[40px] bg-[#FFF2B8] text-6xl">
+            {story.icon || story.emoji || '📚'}
           </div>
-          <h2 className="text-sm font-bold text-[#F9EDF5] mt-1">{title}</h2>
-          <p className="text-[11px] text-[#9B859D] mt-1">{modeLabel}</p>
-        </div>
-        <button
-          onClick={() => navigate(-1)}
-          className="text-white/50 bg-black/50 p-2 rounded-full active:scale-90 transition-transform"
-        >
-          <ChevronDown size={20} />
-        </button>
-      </div>
+          <h1 className="mt-5 text-2xl font-extrabold">{story.title}</h1>
+          <p className="mt-2 text-sm font-semibold text-[#5F7694]">{story.ageRange || '7-12'} · {story.mood || story.tag || '温暖'}</p>
+          <p className="mt-5 text-left text-sm leading-7 text-[#425772]">{story.text || story.lesson || '故事准备好了。'}</p>
 
-      {/* 中心可视化 */}
-      <div className="flex-1 flex items-center justify-center">
-        <div
-          className={`w-48 h-48 rounded-full border border-[#FF7DAF]/30 flex items-center justify-center ${
-            isPlaying ? 'animate-pulse' : ''
-          }`}
-        >
-          <Activity size={60} className="text-[#FF7DAF]" />
-        </div>
-      </div>
+          <div className="mt-6 h-3 overflow-hidden rounded-full bg-[#EAF8FF]">
+            <div className="h-full rounded-full bg-[#4DA3FF]" style={{ width: `${progress}%` }} />
+          </div>
+          <div className="mt-2 flex justify-between text-xs font-bold text-[#7A8EA8]">
+            <span>{Math.round(progress)}%</span>
+            <span>{story.lesson || '积极成长'}</span>
+          </div>
 
-      {/* 控制区（双击整屏也可返回，提示文字） */}
-      <div className="p-8 pb-12 bg-black/50">
-        <p className="text-center text-[10px] text-white/20 mb-6">{L('双击屏幕退出', 'Double-tap to Exit')}</p>
-        <div className="flex items-center justify-center">
-          <button
-            onClick={(e) => { e.stopPropagation(); setIsPlaying(!isPlaying) }}
-            className="w-20 h-20 bg-gradient-to-r from-[#FF7DAF] to-[#A87CFF] rounded-full flex items-center justify-center shadow-[0_0_30px_rgba(255,125,175,0.4)] active:scale-90 transition-transform"
-          >
-            {isPlaying ? <Pause size={32} /> : <Play size={32} />}
-          </button>
-        </div>
-      </div>
+          <div className="mt-6 flex justify-center gap-3">
+            <button
+              onClick={() => setProgress(0)}
+              className="grid h-12 w-12 place-items-center rounded-full bg-[#F5F0FF] text-[#7C62D9]"
+            >
+              <RotateCcw size={20} />
+            </button>
+            <button
+              onClick={() => setPlaying((value) => !value)}
+              className="btn-main grid h-14 w-14 place-items-center rounded-full text-white"
+            >
+              {playing ? <Pause size={24} /> : <Play size={24} />}
+            </button>
+          </div>
+        </section>
+      </main>
     </div>
   )
 }

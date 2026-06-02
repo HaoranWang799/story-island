@@ -1,207 +1,150 @@
-import { useEffect, useMemo, useRef, useState } from 'react'
-import { useLocation, useNavigate } from 'react-router-dom'
-import { useApp } from '../context/AppContext'
-import { ArrowLeft, Send } from 'lucide-react'
-import { fetchVirtualLoverMessage } from '../api/virtualLover'
-import { useL } from '../i18n/useL'
+import { useState } from 'react'
+import { useNavigate } from 'react-router-dom'
+import { Send, ShieldCheck, Sparkles, Trash2 } from 'lucide-react'
+import { sendStoryMessage } from '../api/story'
+import HeaderBar from '../components/ui/HeaderBar'
+import { CHAT_STARTERS } from '../data/storyContent'
+import { checkStoryInputSafety, getSafeStoryGuidance } from '../utils/storySafety'
+
+const OPENING_MESSAGE = {
+  role: 'assistant',
+  text: '你好，我是 StoryPal。我们可以一起创作故事、扮演安全的故事角色，或者讨论主角下一步怎么做。',
+  mood: '温暖',
+}
 
 export default function ChatPage() {
   const navigate = useNavigate()
-  const location = useLocation()
-  const { showToast, lang } = useApp()
-  const L = useL()
-  const [inputVal, setInputVal] = useState('')
-  const [isSending, setIsSending] = useState(false)
-  const [streamingReply, setStreamingReply] = useState('')
-  const listRef = useRef(null)
-  const typingTimerRef = useRef(null)
+  const [messages, setMessages] = useState([OPENING_MESSAGE])
+  const [input, setInput] = useState('')
+  const [loading, setLoading] = useState(false)
 
-  const lover = useMemo(() => {
-    const fromState = location.state?.lover || {}
-    return {
-      id: fromState.id || 'default-lover-luna',
-      name: fromState.name || 'Luna',
-      avatar: fromState.avatar || 'L',
-    }
-  }, [location.state])
+  const submit = async (value = input) => {
+    const text = String(value || '').trim()
+    if (!text || loading) return
 
-  const storageKey = `ai-lover-chat:${lover.id}:${lang}`
-
-  const [messages, setMessages] = useState(() => {
-    const cached = window.localStorage.getItem(storageKey)
-    if (cached) {
-      try {
-        const parsed = JSON.parse(cached)
-        if (Array.isArray(parsed) && parsed.length > 0) return parsed
-      } catch {
-        // ignore invalid cache
-      }
-    }
-    return [{ role: 'ai', text: L(`主人，${lover.name} 在这，今晚想和我聊点什么？`, `Hey, ${lover.name} is here. What shall we talk about tonight?`) }]
-  })
-
-  useEffect(() => {
-    window.localStorage.setItem(storageKey, JSON.stringify(messages))
-  }, [messages, storageKey])
-
-  useEffect(() => {
-    if (!listRef.current) return
-    listRef.current.scrollTop = listRef.current.scrollHeight
-  }, [messages, streamingReply])
-
-  useEffect(() => {
-    return () => {
-      if (typingTimerRef.current) {
-        window.clearInterval(typingTimerRef.current)
-        typingTimerRef.current = null
-      }
-    }
-  }, [])
-
-  const streamAiReply = (fullText) => new Promise((resolve) => {
-    const finalText = String(fullText || '').trim()
-    if (!finalText) {
-      resolve('')
+    const safety = checkStoryInputSafety(text)
+    if (!safety.safe) {
+      setMessages((items) => [
+        ...items,
+        { role: 'user', text },
+        { role: 'assistant', text: getSafeStoryGuidance('zh'), mood: '温暖', safetyBlocked: true },
+      ])
+      setInput('')
       return
     }
 
-    if (typingTimerRef.current) {
-      window.clearInterval(typingTimerRef.current)
-      typingTimerRef.current = null
-    }
+    setInput('')
+    setLoading(true)
+    setMessages((items) => [...items, { role: 'user', text }])
 
-    let cursor = 0
-    setStreamingReply('')
+    const result = await sendStoryMessage({
+      text,
+      context: { ageRange: '7-12', mood: '温暖' },
+      lang: 'zh',
+    })
 
-    typingTimerRef.current = window.setInterval(() => {
-      cursor += Math.random() < 0.72 ? 1 : 2
-      const nextText = finalText.slice(0, Math.min(cursor, finalText.length))
-      setStreamingReply(nextText)
-
-      if (cursor >= finalText.length) {
-        window.clearInterval(typingTimerRef.current)
-        typingTimerRef.current = null
-        setMessages((prev) => [...prev, { role: 'ai', text: finalText }])
-        setStreamingReply('')
-        resolve(finalText)
-      }
-    }, 42)
-  })
-
-  const handleSend = async () => {
-    const content = inputVal.trim()
-    if (!content || isSending) return
-
-    setMessages((prev) => [...prev, { role: 'user', text: content }])
-    setInputVal('')
-    setIsSending(true)
-
-    try {
-      const result = await fetchVirtualLoverMessage({
-        forceRefresh: true,
-        text: content,
-        context: {
-          lang,
-          userName: L('主人', 'Master'),
-          loverId: lover.id,
-          loverName: lover.name,
-        },
-        lang,
-      })
-
-      const reply = String(result?.text || '').trim() || L('我在这，继续和我说说吧。', "I'm here, keep talking to me.")
-      await streamAiReply(reply)
-
-      if (result?.fallback) {
-        showToast(L('当前网络不稳定，已使用降级回复', 'Network unstable, using fallback reply'))
-      }
-    } catch (error) {
-      setStreamingReply('')
-      setMessages((prev) => [
-        ...prev,
-        { role: 'ai', text: L('我刚刚有点走神了，再和我说一次好吗？', 'Sorry, I got distracted. Could you say that again?') },
-      ])
-      showToast(error?.message || L('发送失败，请稍后重试', 'Failed to send, please try again later'))
-    } finally {
-      setIsSending(false)
-    }
+    setMessages((items) => [
+      ...items,
+      {
+        role: 'assistant',
+        title: result.title,
+        text: result.text,
+        mood: result.mood,
+        lesson: result.lesson,
+        safetyBlocked: result.safetyBlocked,
+      },
+    ])
+    setLoading(false)
   }
 
   return (
-    <div className="flex flex-col h-[100dvh] bg-[#0C060B] text-[#F9EDF5]">
-      {/* 顶部栏 */}
-      <div className="flex items-center justify-between px-4 py-4 border-b border-[#FF7DAF]/20 shrink-0">
-        <button onClick={() => navigate(-1)} className="p-2 text-[#9B859D]">
-          <ArrowLeft size={24} />
-        </button>
-        <h1 className="text-base font-bold text-[#F9EDF5]">{L(`${lover.name} 专属对话`, `${lover.name} Private Chat`)}</h1>
-        <div className="w-10" />
-      </div>
+    <div className="min-h-screen bg-app-bg text-[#243245]">
+      <HeaderBar title="和故事伙伴聊天" subtitle="StoryPal Chat" onBack={() => navigate(-1)} />
 
-      {/* 消息区 */}
-      <div ref={listRef} className="flex-1 overflow-y-auto p-4 space-y-4 no-scrollbar">
-        {messages.map((msg, idx) => (
-          <div key={idx} className={`flex items-end space-x-2 ${msg.role === 'user' ? 'justify-end' : ''}`}>
-            {msg.role === 'ai' && (
-              <div className="w-8 h-8 rounded-full bg-gradient-to-br from-[#FF7DAF] to-[#A87CFF] flex items-center justify-center text-xs text-white shrink-0">
-                {lover.avatar}
+      <main className="space-y-4 px-4 pb-28 pt-4">
+        <div className="rounded-3xl border border-[#BDEBFF] bg-white/80 p-3">
+          <div className="flex items-center gap-2 text-xs font-bold text-[#3A8DFF]">
+            <ShieldCheck size={16} />
+            故事创作 · 角色扮演 · 问题引导
+          </div>
+        </div>
+
+        <div className="flex flex-wrap gap-2">
+          {CHAT_STARTERS.map((starter) => (
+            <button
+              key={starter}
+              onClick={() => submit(starter)}
+              className="rounded-full bg-white/80 px-3 py-2 text-xs font-semibold text-[#5F7694] shadow-sm"
+            >
+              {starter}
+            </button>
+          ))}
+        </div>
+
+        <section className="space-y-3">
+          {messages.map((message, index) => {
+            const isUser = message.role === 'user'
+            return (
+              <div key={`${message.role}-${index}`} className={`flex ${isUser ? 'justify-end' : 'justify-start'}`}>
+                <div
+                  className={`max-w-[82%] rounded-[24px] px-4 py-3 text-sm leading-6 shadow-sm ${
+                    isUser
+                      ? 'bg-[#4DA3FF] text-white'
+                      : 'border border-white bg-white/85 text-[#243245]'
+                  }`}
+                >
+                  {message.title && <div className="mb-1 font-extrabold">{message.title}</div>}
+                  <div>{message.text}</div>
+                  {message.lesson && (
+                    <div className="mt-2 rounded-full bg-[#EDFAE9] px-3 py-1 text-[11px] font-bold text-[#3A8B55]">
+                      {message.lesson}
+                    </div>
+                  )}
+                </div>
               </div>
-            )}
-            <div className={`${msg.role === 'user' ? 'bg-[#A87CFF]/20 border border-[#A87CFF]/35' : 'bg-[#1E1324]'} text-sm p-3 rounded-2xl text-[#F9EDF5] max-w-[80%] leading-relaxed`}>
-              {msg.text}
+            )
+          })}
+          {loading && (
+            <div className="flex justify-start">
+              <div className="rounded-[24px] border border-white bg-white/85 px-4 py-3 text-sm font-semibold text-[#7A8EA8]">
+                StoryPal 正在想一个安全的故事...
+              </div>
             </div>
-          </div>
-        ))}
-        {isSending && !streamingReply && (
-          <div className="flex items-end space-x-2">
-            <div className="w-8 h-8 rounded-full bg-gradient-to-br from-[#FF7DAF] to-[#A87CFF] flex items-center justify-center text-xs text-white shrink-0">
-              {lover.avatar}
-            </div>
-            <div className="bg-[#1E1324] text-sm p-3 rounded-2xl text-[#CDB9D4] max-w-[80%] leading-relaxed">
-              {L('正在想你这句话...', 'Thinking about what you said...')}
-            </div>
-          </div>
-        )}
-        {streamingReply && (
-          <div className="flex items-end space-x-2">
-            <div className="w-8 h-8 rounded-full bg-gradient-to-br from-[#FF7DAF] to-[#A87CFF] flex items-center justify-center text-xs text-white shrink-0">
-              {lover.avatar}
-            </div>
-            <div className="bg-[#1E1324] text-sm p-3 rounded-2xl text-[#F9EDF5] max-w-[80%] leading-relaxed">
-              {streamingReply}
-            </div>
-          </div>
-        )}
-      </div>
+          )}
+        </section>
+      </main>
 
-      {/* 输入栏 */}
-      <div className="shrink-0 p-4 bg-[#0C060B]">
-        <div className="flex bg-[#1E1324] rounded-full p-2 pl-4 items-center">
-          <input
-            type="text"
-            placeholder={L('发送指令...', 'Send a message...')}
-            value={inputVal}
-            onChange={(e) => setInputVal(e.target.value)}
-            onKeyDown={(e) => {
-              if (e.key === 'Enter' && !e.shiftKey) {
-                e.preventDefault()
-                handleSend()
+      <footer className="fixed bottom-0 left-1/2 z-40 w-full max-w-[430px] -translate-x-1/2 border-t border-[#BDEBFF] bg-white/90 p-3 backdrop-blur">
+        <div className="flex items-end gap-2">
+          <button
+            onClick={() => setMessages([OPENING_MESSAGE])}
+            className="grid h-11 w-11 shrink-0 place-items-center rounded-full bg-[#F5F0FF] text-[#7C62D9]"
+          >
+            <Trash2 size={18} />
+          </button>
+          <textarea
+            value={input}
+            onChange={(event) => setInput(event.target.value)}
+            onKeyDown={(event) => {
+              if (event.key === 'Enter' && !event.shiftKey) {
+                event.preventDefault()
+                submit()
               }
             }}
-            disabled={isSending}
-            className="flex-1 bg-transparent outline-none text-sm text-[#F9EDF5] placeholder:text-[#9B859D]"
+            rows={1}
+            maxLength={300}
+            placeholder="输入故事主题或角色问题"
+            className="max-h-28 min-h-11 flex-1 resize-none rounded-3xl border border-[#BDEBFF] bg-white px-4 py-3 text-sm text-[#243245] outline-none"
           />
           <button
-            onClick={() => {
-              handleSend()
-            }}
-            disabled={isSending || !inputVal.trim()}
-            className="bg-[#FF7DAF] p-2 rounded-full text-white active:scale-90 transition-transform disabled:opacity-45 disabled:active:scale-100"
+            onClick={() => submit()}
+            disabled={loading}
+            className="btn-main grid h-11 w-11 shrink-0 place-items-center rounded-full text-white disabled:opacity-60"
           >
-            <Send size={16} />
+            {loading ? <Sparkles size={18} /> : <Send size={18} />}
           </button>
         </div>
-      </div>
+      </footer>
     </div>
   )
 }

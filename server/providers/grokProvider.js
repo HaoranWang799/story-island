@@ -1,7 +1,5 @@
 /**
- * server/providers/grokProvider.js — Grok AI 真实提供者
- *
- * 实现真实的 Grok API 调用
+ * server/providers/grokProvider.js — Grok AI provider
  */
 
 import { generateStructuredJson } from '../ai/grok.js'
@@ -10,56 +8,61 @@ function clampText(value, max = 220) {
   return String(value || '').trim().slice(0, max)
 }
 
-function normalizeMood(value) {
-  const mood = String(value || '').trim().toLowerCase()
-  const moodMap = {
-    flirty: '暧昧',
-    teasing: '暧昧',
-    intimate: '暧昧',
-    gentle: '温柔',
-    warm: '温柔',
-    tender: '温柔',
-    playful: '调皮',
+function normalizeStoryMood(value, lang = 'zh') {
+  const raw = String(value || '').trim().toLowerCase()
+  if (lang === 'en') {
+    const allowed = ['warm', 'adventurous', 'curious', 'happy']
+    const map = { adventure: 'adventurous', gentle: 'warm', joyful: 'happy' }
+    return allowed.includes(raw) ? raw : (map[raw] || 'warm')
   }
-  return ['暧昧', '温柔', '调皮'].includes(value) ? value : (moodMap[mood] || '温柔')
+  const map = {
+    warm: '温暖',
+    gentle: '温暖',
+    adventure: '冒险',
+    adventurous: '冒险',
+    curious: '好奇',
+    happy: '快乐',
+    joyful: '快乐',
+  }
+  return ['温暖', '冒险', '好奇', '快乐'].includes(value) ? value : (map[raw] || '温暖')
 }
 
-function normalizeList(items, mapper, min = 0, max = Infinity) {
-  if (!Array.isArray(items)) return []
-  return items.slice(0, max).map(mapper).filter(Boolean).slice(0, Math.max(min, 0))
+function normalizeAgeRange(value) {
+  const ageRange = String(value || '').trim()
+  return ['3-6', '7-12', '13-16'].includes(ageRange) ? ageRange : '7-12'
 }
 
-/**
- * 生成虚拟恋人消息
- */
-export async function generateLoverMessage(promptPayload, apiKeyOverride = '') {
+export async function generateStory(promptPayload, apiKeyOverride = '') {
   try {
-    console.log('🔄 [GrokProvider] 生成消息...')
-
+    console.log('🔄 [GrokProvider] 生成儿童安全故事...')
+    const activeLang = promptPayload?.lang === 'en' ? 'en' : 'zh'
     const result = await generateStructuredJson({
       ...promptPayload,
       apiKeyOverride,
     })
 
     return {
-      text: clampText(result.text),
-      mood: normalizeMood(result.mood),
-      lang: promptPayload?.lang === 'en' ? 'en' : 'zh',
+      title: clampText(result.title, 80),
+      text: clampText(result.text, 2400),
+      mood: normalizeStoryMood(result.mood, activeLang),
+      ageRange: normalizeAgeRange(result.ageRange),
+      lesson: clampText(result.lesson, 160),
+      lang: activeLang,
     }
   } catch (error) {
-    console.error('❌ [GrokProvider] 生成消息失败:', error.message)
+    console.error('❌ [GrokProvider] 故事生成失败:', error.message)
     throw error
   }
 }
 
-/**
- * 生成健康计划
- */
+export async function generateLoverMessage(promptPayload, apiKeyOverride = '') {
+  return generateStory(promptPayload, apiKeyOverride)
+}
+
 export async function generateHealthPlan(promptPayload, apiKeyOverride = '') {
   try {
-    console.log('🔄 [GrokProvider] 生成健康计划...')
+    console.log('🔄 [GrokProvider] 生成阅读成长计划...')
     const activeLang = promptPayload?.lang === 'en' ? 'en' : 'zh'
-
     const result = await generateStructuredJson({
       ...promptPayload,
       apiKeyOverride,
@@ -67,57 +70,43 @@ export async function generateHealthPlan(promptPayload, apiKeyOverride = '') {
 
     return {
       summary: clampText(result.summary, 280),
-      dietFocus: clampText(result.dietFocus || (activeLang === 'en' ? 'AI Diet Suggestions' : 'AI 饮食建议'), 40),
+      dietFocus: clampText(result.dietFocus || (activeLang === 'en' ? 'Reading Rhythm' : '阅读节奏'), 40),
       dietSuggestions: Array.isArray(result.dietSuggestions)
         ? result.dietSuggestions.slice(0, 4).map((item) => ({
-            name: clampText(item?.name, 24),
-            benefit: clampText(item?.benefit, 80),
+            name: clampText(item?.name, 28),
+            benefit: clampText(item?.benefit, 100),
           })).filter((item) => item.name && item.benefit)
         : [],
       exerciseSuggestions: Array.isArray(result.exerciseSuggestions)
         ? result.exerciseSuggestions.slice(0, 3).map((item) => ({
-            name: clampText(item?.name, 24),
-            plan: clampText(item?.plan, 80),
-            reason: clampText(item?.reason, 90),
+            name: clampText(item?.name, 28),
+            plan: clampText(item?.plan, 90),
+            reason: clampText(item?.reason, 100),
           })).filter((item) => item.name && item.plan)
         : [],
       nextVibrationMode: {
-        mode: clampText(result.nextVibrationMode?.mode || result.vibrationSuggestion?.mode || (activeLang === 'en' ? 'Steady Rhythm' : '稳定节奏'), 24),
-        desc: clampText(result.nextVibrationMode?.desc || result.vibrationSuggestion?.desc || (activeLang === 'en' ? 'Start low to mid frequency and build gradually' : '中低频起步，逐步加速'), 90),
-        reason: clampText(result.nextVibrationMode?.reason || result.vibrationSuggestion?.reason || (activeLang === 'en' ? 'Your current state is better suited to stable rhythm first' : '根据当前状态建议先稳后强'), 90),
+        mode: clampText(result.nextVibrationMode?.mode || (activeLang === 'en' ? 'Gentle Read-Aloud' : '温柔朗读'), 28),
+        desc: clampText(result.nextVibrationMode?.desc || (activeLang === 'en' ? 'Slow, clear narration with soft pauses' : '慢速、清晰、带停顿的讲述节奏'), 100),
+        reason: clampText(result.nextVibrationMode?.reason || (activeLang === 'en' ? 'Best for bedtime reading' : '适合睡前故事和亲子共读'), 100),
       },
       lang: activeLang,
     }
   } catch (error) {
-    console.error('❌ [GrokProvider] 生成计划失败:', error.message)
+    console.error('❌ [GrokProvider] 阅读成长计划失败:', error.message)
     throw error
   }
 }
 
-/**
- * 获取社区帖子（使用 Grok 进行个性化推荐）
- */
 export async function getCommunityPosts(tab, page, limit) {
-  try {
-    console.log('🔄 [GrokProvider] 获取社区帖子（Grok 推荐）...')
-
-    // 由于 Grok 主要是文本生成而不是列表推荐，这里暂时使用 Mock 数据
-    // 未来可以扩展为：Grok 对帖子进行个性化评分或排序
-    const { getPostsByTab } = await import('../data/communityData.js')
-    const result = getPostsByTab(tab, page, limit)
-
-    // 标记为 Grok 来源（虽然使用 Mock 数据）
-    return {
-      ...result,
-      _provider: 'grok',
-    }
-  } catch (error) {
-    console.error('❌ [GrokProvider] 获取帖子失败:', error.message)
-    throw error
+  const { getPostsByTab } = await import('../data/communityData.js')
+  return {
+    ...getPostsByTab(tab, page, limit),
+    _provider: 'grok',
   }
 }
 
 export const grokProvider = {
+  generateStory,
   generateLoverMessage,
   generateHealthPlan,
   getCommunityPosts,

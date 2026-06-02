@@ -1,5 +1,5 @@
 /**
- * server/routes/lover.js — Virtual Lover API Routes
+ * server/routes/lover.js — legacy compatibility routes for StoryPal
  *
  * 路由定义，分发到 controller
  */
@@ -11,19 +11,19 @@ const router = express.Router()
 
 /**
  * POST /api/lover/message
- * 生成虚拟助手消息
+ * Legacy path, now returns child-safe StoryPal messages.
  */
 router.post('/message', handlePostMessage)
 
 /**
  * POST /api/lover/batch
- * 批量生成 10 条消息，前端弹药池使用
+ * Legacy path, now returns child-safe StoryPal story starters.
  */
 router.post('/batch', handlePostBatch)
 
 /**
  * DELETE /api/lover/memory
- * 清空所有对话记忆
+ * Legacy path, now clears StoryPal memory.
  */
 router.delete('/memory', handleDeleteMemory)
 

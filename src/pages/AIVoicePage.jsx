@@ -1,79 +1,81 @@
-import { useState } from 'react'
+import { useMemo, useState } from 'react'
 import { useNavigate } from 'react-router-dom'
+import { Mic, Play, Square } from 'lucide-react'
 import HeaderBar from '../components/ui/HeaderBar'
-import { useApp } from '../context/AppContext'
-import { useL } from '../i18n/useL'
-import { Mic } from 'lucide-react'
-
-// TODO: 移到 src/data/voiceCharacters.js (Sub-step 4)
-const VOICES = [
-  { zh: '魅惑妖姬', en: 'Enchantress' },
-  { zh: '清冷女仙', en: 'Ice Goddess' },
-  { zh: '软萌病娇', en: 'Sweet Yandere' },
-]
+import { TODAY_STORY, VOICE_PRESETS } from '../data/storyContent'
 
 export default function AIVoicePage() {
   const navigate = useNavigate()
-  const { showToast } = useApp()
-  const L = useL()
-  const [selectedVoice, setSelectedVoice] = useState(0)
+  const [voiceMode, setVoiceMode] = useState('gentle')
+  const [playing, setPlaying] = useState(false)
+
+  const activePreset = useMemo(
+    () => VOICE_PRESETS.find((item) => item.id === voiceMode) || VOICE_PRESETS[0],
+    [voiceMode]
+  )
+
+  const toggleRead = () => {
+    if (!window.speechSynthesis) return
+    window.speechSynthesis.cancel()
+    if (playing) {
+      setPlaying(false)
+      return
+    }
+
+    const utterance = new SpeechSynthesisUtterance(`${TODAY_STORY.title}。${TODAY_STORY.text} ${TODAY_STORY.lesson}`)
+    utterance.lang = 'zh-CN'
+    utterance.rate = voiceMode === 'adventure' ? 1.05 : 0.86
+    utterance.pitch = voiceMode === 'curious' ? 1.08 : 1
+    utterance.onend = () => setPlaying(false)
+    setPlaying(true)
+    window.speechSynthesis.speak(utterance)
+  }
 
   return (
-    <div className="flex flex-col h-[100dvh] bg-[#0C060B] text-[#F9EDF5]">
-      <HeaderBar title={L("专属灵魂调教", "Soul Customization")} onBack={() => navigate(-1)} />
-      <div className="flex-1 overflow-y-auto px-4 pb-10 space-y-8 no-scrollbar">
+    <div className="min-h-screen bg-app-bg text-[#243245]">
+      <HeaderBar title="故事朗读" subtitle="Read Aloud" onBack={() => navigate(-1)} />
+      <main className="space-y-5 px-4 py-5">
+        <section className="rounded-[28px] border border-white bg-white/85 p-5 shadow-[0_12px_28px_rgba(77,163,255,0.12)]">
+          <div className="mx-auto grid h-24 w-24 place-items-center rounded-[32px] bg-[#FFF2B8] text-5xl">
+            {activePreset.icon}
+          </div>
+          <h1 className="mt-4 text-center text-xl font-extrabold">{activePreset.title}</h1>
+          <p className="mt-2 text-center text-sm font-semibold text-[#5F7694]">{activePreset.desc}</p>
+          <button
+            onClick={toggleRead}
+            className="btn-main mt-5 flex w-full items-center justify-center gap-2 rounded-full px-4 py-3 text-sm font-bold text-white"
+          >
+            {playing ? <Square size={18} /> : <Play size={18} />}
+            {playing ? '停止朗读' : '朗读今日故事'}
+          </button>
+        </section>
 
-        {/* 声线选择 */}
-        <div className="flex space-x-4 overflow-x-auto no-scrollbar py-2">
-          {VOICES.map((v, idx) => (
-            <div
-              key={idx}
-              className={`min-w-[120px] bg-[#1E1324] border ${
-                selectedVoice === idx ? 'border-[#FF7DAF]' : 'border-white/5'
-              } p-4 rounded-2xl text-center space-y-3 shadow-md cursor-pointer active:scale-95 transition-transform`}
-              onClick={() => {
-                setSelectedVoice(idx)
-                showToast(L(`已切换至 ${v.zh}`, `Switched to ${v.en}`))
-              }}
-            >
-              <div
-                className={`w-12 h-12 rounded-full mx-auto flex items-center justify-center ${
-                  selectedVoice === idx
-                    ? 'bg-[#FF7DAF]/20 text-[#FF7DAF]'
-                    : 'bg-white/5 text-[#9B859D]'
+        <section className="space-y-3">
+          <div className="flex items-center gap-2 text-base font-bold">
+            <Mic size={18} className="text-[#3A8DFF]" />
+            朗读模式
+          </div>
+          <div className="grid gap-3">
+            {VOICE_PRESETS.map((preset) => (
+              <button
+                key={preset.id}
+                onClick={() => setVoiceMode(preset.id)}
+                className={`flex items-center gap-3 rounded-3xl border p-4 text-left ${
+                  voiceMode === preset.id
+                    ? 'border-[#4DA3FF] bg-[#EAF8FF]'
+                    : 'border-white bg-white/75'
                 }`}
               >
-                <Mic size={20} />
-              </div>
-              <div className="text-sm font-bold">{L(v.zh, v.en)}</div>
-            </div>
-          ))}
-        </div>
-
-        {/* 性格调节 */}
-        <div className="bg-[#1E1324] border border-white/5 rounded-2xl p-6 space-y-6 shadow-xl">
-          <h4 className="text-xs font-bold text-[#FF7DAF] uppercase tracking-widest">
-            {L('性格深度修正', 'Personality Tuning')}
-          </h4>
-          <div className="space-y-3">
-            <div className="flex justify-between text-[10px] text-[#9B859D]">
-              <span>{L('温顺依恋', 'Submissive')}</span>
-              <span>{L('强势主导', 'Dominant')}</span>
-            </div>
-            <input
-              type="range"
-              className="w-full h-1 bg-black/40 rounded-full appearance-none accent-[#FF7DAF]"
-            />
+                <span className="text-2xl">{preset.icon}</span>
+                <span className="flex-1">
+                  <span className="block text-sm font-extrabold">{preset.title}</span>
+                  <span className="mt-1 block text-xs font-semibold text-[#5F7694]">{preset.desc}</span>
+                </span>
+              </button>
+            ))}
           </div>
-        </div>
-
-        <button
-          className="w-full bg-gradient-to-r from-[#FF7DAF] to-[#A87CFF] py-4 rounded-full font-bold shadow-lg active:scale-95 transition-transform"
-          onClick={() => showToast(L('人格注入成功', 'Personality locked'))}
-        >
-          {L('确认修改并锁定人格', 'Confirm & Lock Personality')}
-        </button>
-      </div>
+        </section>
+      </main>
     </div>
   )
 }

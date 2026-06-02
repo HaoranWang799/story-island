@@ -1,32 +1,28 @@
 /**
- * src/api/healthPlan.js — 健康计划 API
- *
- * 职责：
- *   • 调用后端 /api/health/plan 生成 AI 智能训练计划
- *   • 仅在请求失败时回退到本地模板
+ * src/api/healthPlan.js — 阅读成长计划 API
  */
 
 import { seedPlans } from '../data/seedPlans'
 import { post, withRetry } from './client'
 
 const EN_LOCAL_FALLBACK_PLAN = {
-  summary: 'Your recent pattern suggests a recovery-first week: keep intensity controlled, support blood flow, and rebuild consistency before adding more load.',
-  dietFocus: 'Recovery First',
+  summary: 'Keep a calm reading rhythm this week and add one simple story retelling activity.',
+  dietFocus: 'Reading Rhythm',
   dietSuggestions: [
-    { name: 'Eggs', benefit: 'Quality protein supports muscle repair and steady recovery.' },
-    { name: 'Spinach', benefit: 'Magnesium helps ease fatigue and supports circulation.' },
-    { name: 'Blueberries', benefit: 'Antioxidants help reduce stress after higher-intensity sessions.' },
-    { name: 'Pumpkin Seeds', benefit: 'Zinc and magnesium support recovery and hormonal balance.' },
+    { name: '15-minute bedtime read', benefit: 'Builds a predictable co-reading habit.' },
+    { name: 'Question card', benefit: 'Encourages children to explain choices.' },
+    { name: 'Character voices', benefit: 'Makes stories easier to remember.' },
+    { name: 'Quiet corner', benefit: 'Reduces distractions and supports focus.' },
   ],
   exerciseSuggestions: [
-    { name: 'Kegel Training', plan: '3 sets daily, 10 reps each, 5-second hold', reason: 'Builds pelvic floor control with a manageable daily load.' },
-    { name: 'Brisk Walk', plan: '5 times weekly, 25 minutes each', reason: 'Improves circulation without adding too much recovery stress.' },
-    { name: 'Hip Stretching', plan: '10 minutes every evening', reason: 'Reduces hip and lower-back tightness from long sitting.' },
+    { name: 'Story retelling', plan: '3 times weekly: beginning, middle, ending', reason: 'Builds narrative memory.' },
+    { name: 'Word collection', plan: 'Pick 2 favorite words each day', reason: 'Grows expressive vocabulary.' },
+    { name: 'Family continuation', plan: 'Write 5 new lines together on weekends', reason: 'Builds imagination and cooperation.' },
   ],
   vibrationSuggestion: {
-    mode: 'Steady Rhythm',
-    desc: 'Start low to mid frequency and increase gradually.',
-    reason: 'Your current state is better suited to a stable rhythm before stronger stimulation.',
+    mode: 'Gentle Read-Aloud',
+    desc: 'Slow, clear narration with soft pauses.',
+    reason: 'Best for bedtime and parent-child reading.',
   },
 }
 
@@ -44,21 +40,11 @@ function buildCompatibleHealthPayload(payload = {}) {
     todayStats,
     weeklyTrend,
     detailSummary,
-    // 兼容旧后端字段
     barData: weeklyTrend,
-    durationDetail: {
-      avgDuration: detailSummary.avgDuration || todayStats.duration || '',
-    },
-    statusDetail: {
-      distribution: detailSummary.statusDistribution || '',
-    },
-    intensityDetail: {
-      myAvgIntensity: detailSummary.myAvgIntensity || '',
-      platformAvgIntensity: detailSummary.platformAvgIntensity || '',
-    },
-    hardDetail: {
-      trend: detailSummary.hardTrend || '',
-    },
+    durationDetail: { avgDuration: detailSummary.avgDuration || todayStats.duration || '' },
+    statusDetail: { distribution: detailSummary.statusDistribution || '' },
+    intensityDetail: { myAvgIntensity: detailSummary.myAvgIntensity || '' },
+    hardDetail: { trend: detailSummary.hardTrend || '' },
   }
 }
 
@@ -70,16 +56,13 @@ function buildLocalFallbackPlan(errorMessage = '', lang = 'zh') {
 
   return {
     summary: sourcePlan.summary,
-    dietFocus: sourcePlan.dietFocus || (activeLang === 'en' ? 'Recovery First' : '恢复优先'),
+    dietFocus: sourcePlan.dietFocus || (activeLang === 'en' ? 'Reading Rhythm' : '阅读节奏'),
     dietSuggestions: sourcePlan.dietSuggestions || [],
     exerciseSuggestions: sourcePlan.exerciseSuggestions || [],
     nextVibrationMode: {
-      mode: sourcePlan.vibrationSuggestion?.mode || (activeLang === 'en' ? 'Steady Rhythm' : '稳定节奏'),
-      desc: sourcePlan.vibrationSuggestion?.desc
-        || (sourcePlan.vibrationSuggestion?.freq
-          ? `${sourcePlan.vibrationSuggestion.freq}Hz ${activeLang === 'en' ? 'range, progress gradually' : '附近，逐步推进'}`
-          : (activeLang === 'en' ? 'Start low to mid frequency and build gradually' : '中低频起步，逐步加速')),
-      reason: sourcePlan.vibrationSuggestion?.reason || (activeLang === 'en' ? 'Your current state is better suited to a stable rhythm first' : '当前更适合先稳定节奏与感受'),
+      mode: sourcePlan.vibrationSuggestion?.mode || (activeLang === 'en' ? 'Gentle Read-Aloud' : '温柔朗读'),
+      desc: sourcePlan.vibrationSuggestion?.desc || (activeLang === 'en' ? 'Slow narration with pauses' : '慢速、清晰、带停顿'),
+      reason: sourcePlan.vibrationSuggestion?.reason || (activeLang === 'en' ? 'Best for bedtime reading' : '适合睡前故事和亲子共读'),
     },
     provider: 'fallback',
     fallback: true,
@@ -91,42 +74,24 @@ function buildLocalFallbackPlan(errorMessage = '', lang = 'zh') {
 
 function normalizeServerPlan(serverData = {}, lang = 'zh') {
   const activeLang = resolveLang(serverData.lang || lang)
-  const resolvedDietSuggestions = serverData.dietSuggestions || serverData.diet?.tips || []
-  const resolvedExerciseSuggestions = serverData.exerciseSuggestions || serverData.exercise?.tips || []
-  const resolvedNextVibrationMode = serverData.nextVibrationMode || serverData.vibrationSuggestion || {
-    mode: serverData.vibrationMode || (activeLang === 'en' ? 'Steady Rhythm' : '稳定节奏'),
-    desc: serverData.vibrationModeDesc || (activeLang === 'en' ? 'Start low to mid frequency and build gradually' : '中低频起步，逐步加速'),
-    reason: serverData.vibrationModeReason || (activeLang === 'en' ? 'Your current state is better suited to a stable rhythm first' : '当前更适合先稳定节奏与感受'),
-  }
-
   return {
-    summary: serverData.summary || (activeLang === 'en'
-      ? 'Based on your current data, keep the rhythm stable and prioritize recovery with light training.'
-      : '根据当前数据建议先稳住节奏，优先恢复与轻量训练。'),
-    dietFocus: serverData.dietFocus || (activeLang === 'en' ? 'Recovery First' : '恢复优先'),
-    dietSuggestions: resolvedDietSuggestions,
-    exerciseSuggestions: resolvedExerciseSuggestions,
-    nextVibrationMode: resolvedNextVibrationMode,
-    provider: serverData.provider || serverData._provider || (serverData.source === 'grok' ? 'grok' : 'fallback'),
-    fallback: Boolean(serverData.fallback ?? serverData._fallback ?? serverData.source === 'fallback'),
+    summary: serverData.summary || (activeLang === 'en' ? EN_LOCAL_FALLBACK_PLAN.summary : seedPlans[0].summary),
+    dietFocus: serverData.dietFocus || (activeLang === 'en' ? 'Reading Rhythm' : '阅读节奏'),
+    dietSuggestions: serverData.dietSuggestions || [],
+    exerciseSuggestions: serverData.exerciseSuggestions || [],
+    nextVibrationMode: serverData.nextVibrationMode || serverData.vibrationSuggestion || {
+      mode: activeLang === 'en' ? 'Gentle Read-Aloud' : '温柔朗读',
+      desc: activeLang === 'en' ? 'Slow narration with pauses' : '慢速、清晰、带停顿',
+      reason: activeLang === 'en' ? 'Best for bedtime reading' : '适合睡前故事和亲子共读',
+    },
+    provider: serverData.provider || serverData._provider || 'fallback',
+    fallback: Boolean(serverData.fallback ?? serverData._fallback),
     timestamp: serverData.timestamp || new Date().toISOString(),
-    error: serverData.error || serverData.aiError || '',
+    error: serverData.error || '',
     lang: activeLang,
   }
 }
 
-/**
- * 生成健康训练计划
- *
- * @param {object} payload - 生成计划所需的上下文数据
- *   {
- *     todayStats: object,        // 今日统计
- *     weeklyTrend: array,        // 近 7 天趋势
- *     detailSummary: object,     // 详细摘要
- *   }
- * @returns {Promise<object>}
- *   { summary, dietSuggestions, exerciseSuggestions, nextVibrationMode, provider, fallback, timestamp }
- */
 export async function fetchHealthPlan(payload = {}) {
   const activeLang = resolveLang(payload.lang)
 
@@ -137,25 +102,13 @@ export async function fetchHealthPlan(payload = {}) {
     })
 
     const responseData = response?.data || response
-
     if (!response?.ok || !responseData) {
-      throw new Error(response?.error?.message || (activeLang === 'en' ? 'Invalid health plan response' : '健康计划接口返回无效'))
+      throw new Error(response?.error?.message || '阅读成长计划接口返回无效')
     }
 
-    const normalized = normalizeServerPlan(responseData, activeLang)
-    console.log('💪 [Health API] 使用后端结果', {
-      provider: normalized.provider,
-      fallback: normalized.fallback,
-    })
-    return normalized
+    return normalizeServerPlan(responseData, activeLang)
   } catch (error) {
-    const fallbackResult = buildLocalFallbackPlan(error.message, activeLang)
-    console.warn('❌ fetchHealthPlan 失败，使用本地 fallback:', {
-      reason: error.message,
-      provider: fallbackResult.provider,
-      fallback: fallbackResult.fallback,
-    })
-    return fallbackResult
+    return buildLocalFallbackPlan(error.message, activeLang)
   }
 }
 

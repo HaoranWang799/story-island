@@ -12,14 +12,13 @@ export default {
   theme: {
     extend: {
       colors: {
-        // 品牌强调色
         rose: {
-          accent: '#FF9ACB',
-          soft: 'rgba(255,154,203,0.15)',
+          accent: '#4DA3FF',
+          soft: 'rgba(77,163,255,0.15)',
         },
         purple: {
-          accent: '#B380FF',
-          soft: 'rgba(179,128,255,0.15)',
+          accent: '#A98BFF',
+          soft: 'rgba(169,139,255,0.15)',
         },
         // 深色背景层次
         dark: {
@@ -84,7 +83,7 @@ export default {
       },
       backgroundImage: {
         // App 主背景
-        'app-bg': 'radial-gradient(ellipse at 60% 20%, #2a1422 0%, #0C0A0C 60%, #0e0c14 100%)',
+        'app-bg': 'linear-gradient(180deg, #EAF8FF 0%, #FFF8DA 42%, #F5F0FF 100%)',
       },
       backdropBlur: {
         xs: '4px',

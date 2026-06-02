@@ -1,206 +1,140 @@
 /**
- * server/providers/mockProvider.js — Mock 数据降级提供者
- *
- * 当 Grok 失败时的自动降级方案
+ * server/providers/mockProvider.js — StoryPal fallback provider
  */
 
-const MOCK_MESSAGES = {
+const STORY_POOL = {
   zh: [
-    { text: '今天这么努力，想要什么奖励呢？❤️', mood: '暧昧' },
-    { text: '你的坚持真的很让人心疼呢...', mood: '温柔' },
-    { text: '又在偷偷用功？我看着呢🙈', mood: '调皮' },
-    { text: '这样子想来见我吗？', mood: '暧昧' },
-    { text: '你最近真的进步很大呢，为你骄傲 💕', mood: '温柔' },
-    { text: '累了吗？要不要休息一下..', mood: '温柔' },
+    {
+      title: '月亮船和小兔邮差',
+      text: '小兔邮差每天把森林朋友的愿望送到月亮船上。一天，它发现小刺猬的愿望掉进草丛，于是请萤火虫一起照亮小路。大家找到愿望后，月亮船洒下一片柔和的光。小兔明白了，细心和合作能把小小的遗憾变成温暖的惊喜。',
+      mood: '温暖',
+      ageRange: '3-6',
+      lesson: '细心和合作能帮助朋友。',
+    },
+    {
+      title: '会唱歌的火箭背包',
+      text: '小米得到一个会唱歌的火箭背包，却发现它只在别人需要帮助时才会起飞。她和背包一起把迷路的小云朵送回天空，又帮海边的灯塔重新亮起来。最后，背包唱出最响亮的一句：真正的勇敢，是带着善意出发。',
+      mood: '冒险',
+      ageRange: '7-12',
+      lesson: '勇敢要和善意在一起。',
+    },
+    {
+      title: '成语森林里的守株待兔',
+      text: '成语森林里有一棵会讲故事的树。它告诉孩子们，等兔子自己撞上树桩并不是好办法。小狐狸听完后决定每天练习种胡萝卜，还邀请朋友一起记录天气。秋天到来时，它收获的不只是胡萝卜，还有踏实努力带来的快乐。',
+      mood: '好奇',
+      ageRange: '7-12',
+      lesson: '不能只等好运，要靠努力创造机会。',
+    },
   ],
   en: [
-    { text: 'You worked so hard today. What kind of reward do you want?', mood: '暧昧' },
-    { text: 'Seeing you keep going like this makes me want to take care of you.', mood: '温柔' },
-    { text: 'Working hard in secret again? I noticed.', mood: '调皮' },
-    { text: 'Were you trying to come see me like this?', mood: '暧昧' },
-    { text: 'You have improved so much lately. I am proud of you.', mood: '温柔' },
-    { text: 'Tired? Come rest with me for a moment.', mood: '温柔' },
+    {
+      title: 'The Moon Boat and the Bunny Mailer',
+      text: 'Every evening, a bunny mailer carried forest wishes to the moon boat. When one wish slipped into the grass, fireflies helped light the path. Together they found it, and the moon boat sprinkled gentle silver light over the trees. The bunny learned that careful teamwork can turn a small mistake into a warm surprise.',
+      mood: 'warm',
+      ageRange: '3-6',
+      lesson: 'Care and teamwork help friends.',
+    },
+    {
+      title: 'The Singing Rocket Backpack',
+      text: 'Mia found a rocket backpack that only flew when someone needed help. Together they guided a lost cloud home and helped a lighthouse shine again. At sunset the backpack sang its brightest line: real courage starts with kindness.',
+      mood: 'adventurous',
+      ageRange: '7-12',
+      lesson: 'Courage is best when it is kind.',
+    },
   ],
 }
 
-const HEALTH_PLAN_POOLS = {
-  zh: {
-    summaries: [
-      '今天整体节奏比较稳，继续把训练和恢复平衡好，状态会更顺。',
-      '最近的执行度不错，下一阶段重点是降低波动，让身体更持续地进入状态。',
-      '当前更适合走稳扎稳打路线，先把恢复质量提上来，再慢慢加训练量。',
-      '你的基础表现已经在线了，接下来重点放在饮食细节和训练节奏配合上。',
-    ],
-    dietFocus: [
-      '高蛋白 + 抗氧化 + 规律补水',
-      '恢复优先 + 微量元素补充',
-      '轻负担饮食 + 稳定能量供给',
-      '蛋白修复 + 血流支持',
-    ],
-    dietSuggestions: [
-      { name: '鸡蛋', benefit: '补充优质蛋白，帮助恢复和修复' },
-      { name: '燕麦', benefit: '提供稳定能量，减少训练后疲劳波动' },
-      { name: '三文鱼', benefit: '补充优质脂肪，有助于降低炎症反应' },
-      { name: '南瓜籽', benefit: '补充锌和镁，支持恢复与放松' },
-      { name: '蓝莓', benefit: '提供抗氧化支持，缓解高强度后的压力感' },
-      { name: '西兰花', benefit: '补充维生素和膳食纤维，帮助整体代谢' },
-      { name: '香蕉', benefit: '补充钾元素，减轻运动后的紧绷感' },
-      { name: '酸奶', benefit: '帮助补充蛋白与益生菌，维持消化状态' },
-    ],
-    exerciseSuggestions: [
-      { name: '快走有氧', plan: '每周4次，每次25-35分钟', reason: '提高循环效率，维持稳定耐力输出' },
-      { name: '骨盆底训练', plan: '每天1次，每次8-10分钟分组完成', reason: '增强控制力和耐受度，适合长期坚持' },
-      { name: '核心稳定训练', plan: '每周3次，每次12分钟', reason: '提升发力稳定性，减少代偿带来的疲劳' },
-      { name: '深蹲基础组', plan: '每周2次，每次3组，每组12次', reason: '激活下肢与核心联动，增强整体控制' },
-      { name: '拉伸放松', plan: '训练后进行8分钟髋部和腿后侧拉伸', reason: '降低紧张感，提升恢复效率' },
-      { name: '低冲击跳绳', plan: '每周2次，每次5轮，每轮1分钟', reason: '提升心肺和节奏感，但不过度堆高疲劳' },
-    ],
-    vibrationModes: [
-      { mode: 'rhythmic', desc: '中低频稳定推进，更适合恢复后的持续进入状态', reason: '当前阶段先要稳住节奏，不适合直接拉到很高强度。' },
-      { mode: 'pulse', desc: '短脉冲分段刺激，适合做节奏唤醒', reason: '在状态略疲惫时，分段刺激更容易控制负担。' },
-      { mode: 'wave', desc: '波浪式渐强渐弱，更适合从放松过渡到训练', reason: '当前更需要顺滑过渡，而不是一下进入峰值。' },
-    ],
-  },
-  en: {
-    summaries: [
-      'Your rhythm looks relatively stable today. Keep training and recovery balanced so the next session feels smoother.',
-      'Your recent consistency is solid. The next focus is reducing swings and helping the body enter a steady state more often.',
-      'A steady, recovery-first route fits you best right now. Improve recovery quality before increasing training load.',
-      'Your baseline performance is in place. Next, focus on diet details and training rhythm working together.',
-    ],
-    dietFocus: [
-      'High protein + antioxidants + steady hydration',
-      'Recovery first + micronutrient support',
-      'Light meals + stable energy',
-      'Protein repair + blood-flow support',
-    ],
-    dietSuggestions: [
-      { name: 'Eggs', benefit: 'Provide quality protein to support recovery and repair.' },
-      { name: 'Oats', benefit: 'Provide steady energy and reduce post-training fatigue swings.' },
-      { name: 'Salmon', benefit: 'Adds healthy fats that help manage inflammation.' },
-      { name: 'Pumpkin Seeds', benefit: 'Add zinc and magnesium to support recovery and relaxation.' },
-      { name: 'Blueberries', benefit: 'Offer antioxidant support after higher-intensity sessions.' },
-      { name: 'Broccoli', benefit: 'Adds vitamins and fiber for overall metabolism.' },
-      { name: 'Banana', benefit: 'Adds potassium to ease tightness after exercise.' },
-      { name: 'Yogurt', benefit: 'Adds protein and probiotics for digestion support.' },
-    ],
-    exerciseSuggestions: [
-      { name: 'Brisk Walking', plan: '4 times weekly, 25-35 minutes each', reason: 'Improves circulation and supports stable endurance.' },
-      { name: 'Pelvic Floor Training', plan: 'Once daily, 8-10 minutes in sets', reason: 'Builds control and tolerance for long-term progress.' },
-      { name: 'Core Stability', plan: '3 times weekly, 12 minutes each', reason: 'Improves stable power and reduces compensation fatigue.' },
-      { name: 'Basic Squats', plan: '2 times weekly, 3 sets of 12 reps', reason: 'Activates lower-body and core coordination.' },
-      { name: 'Stretching', plan: '8 minutes after training for hips and hamstrings', reason: 'Reduces tension and improves recovery efficiency.' },
-      { name: 'Low-impact Jump Rope', plan: '2 times weekly, 5 rounds of 1 minute', reason: 'Improves cardio and rhythm without overloading fatigue.' },
-    ],
-    vibrationModes: [
-      { mode: 'Rhythmic Mode', desc: 'Stable low-to-mid frequency progression for smoother recovery entry.', reason: 'This stage needs rhythm stability before very high intensity.' },
-      { mode: 'Pulse Mode', desc: 'Short segmented pulses for rhythm activation.', reason: 'When slightly fatigued, segmented stimulation is easier to control.' },
-      { mode: 'Wave Mode', desc: 'Gradual rise and fall, suited for moving from relaxation into training.', reason: 'A smooth transition fits better than jumping straight to peak intensity.' },
-    ],
-  },
+const READING_PLAN_POOL = {
+  zh: [
+    {
+      summary: '本周阅读节奏稳定，适合继续保持睡前共读，并加入一次互动复述。',
+      dietFocus: '阅读节奏',
+      dietSuggestions: [
+        { name: '睡前 15 分钟', benefit: '固定共读时间，帮助孩子形成稳定习惯' },
+        { name: '问题卡片', benefit: '读后问一个“如果是你会怎么做”，训练表达' },
+        { name: '角色声音', benefit: '用不同声音朗读角色，提升参与感' },
+        { name: '安静角落', benefit: '减少干扰，让故事更容易被听见' },
+      ],
+      exerciseSuggestions: [
+        { name: '故事复述', plan: '每周 3 次，每次说出开头、经过、结尾', reason: '训练叙事结构和记忆' },
+        { name: '词语收藏', plan: '每天挑 2 个喜欢的词写进故事本', reason: '积累表达素材' },
+        { name: '亲子续编', plan: '周末一起续写 5 句话', reason: '激发想象力和协作' },
+      ],
+      nextVibrationMode: {
+        mode: '温柔朗读',
+        desc: '慢速、清晰、带停顿的讲述节奏',
+        reason: '适合睡前故事和亲子共读',
+      },
+    },
+  ],
+  en: [
+    {
+      summary: 'The reading rhythm looks steady. Keep bedtime reading and add one retelling activity this week.',
+      dietFocus: 'Reading Rhythm',
+      dietSuggestions: [
+        { name: '15-minute bedtime read', benefit: 'Builds a calm, repeatable habit.' },
+        { name: 'Question card', benefit: 'Encourages children to explain choices.' },
+        { name: 'Character voices', benefit: 'Makes reading more playful and memorable.' },
+        { name: 'Quiet corner', benefit: 'Reduces distractions and improves focus.' },
+      ],
+      exerciseSuggestions: [
+        { name: 'Story retelling', plan: '3 times weekly: beginning, middle, ending', reason: 'Builds narrative memory.' },
+        { name: 'Word collection', plan: 'Pick 2 favorite words each day', reason: 'Grows expressive vocabulary.' },
+        { name: 'Family continuation', plan: 'Write 5 new lines on weekends', reason: 'Builds imagination and cooperation.' },
+      ],
+      nextVibrationMode: {
+        mode: 'Gentle Read-Aloud',
+        desc: 'Slow, clear narration with soft pauses.',
+        reason: 'Best for bedtime and parent-child reading.',
+      },
+    },
+  ],
 }
-
-const lastMessageIndexByLang = {}
-const lastHealthFingerprintByLang = {}
 
 function resolveLang(lang) {
   return lang === 'en' ? 'en' : 'zh'
 }
 
-function pickRandomUniqueItems(pool, count) {
-  const shuffled = [...pool].sort(() => Math.random() - 0.5)
-  return shuffled.slice(0, count)
+function pick(pool) {
+  return pool[Math.floor(Math.random() * pool.length)]
 }
 
-function createHealthFingerprint(plan) {
-  return JSON.stringify({
-    summary: plan.summary,
-    diet: plan.dietSuggestions.map((item) => item.name),
-    exercise: plan.exerciseSuggestions.map((item) => item.name),
-    mode: plan.nextVibrationMode.mode,
-  })
-}
-
-function buildRandomHealthPlan(lang = 'zh') {
-  const pool = HEALTH_PLAN_POOLS[resolveLang(lang)]
+export async function generateStory(promptPayload = {}) {
+  console.log('📦 [MockProvider] 返回儿童安全故事')
+  const activeLang = resolveLang(promptPayload?.lang)
+  await new Promise((resolve) => setTimeout(resolve, Math.random() * 300 + 120))
   return {
-    summary: pool.summaries[Math.floor(Math.random() * pool.summaries.length)],
-    dietFocus: pool.dietFocus[Math.floor(Math.random() * pool.dietFocus.length)],
-    dietSuggestions: pickRandomUniqueItems(pool.dietSuggestions, 4),
-    exerciseSuggestions: pickRandomUniqueItems(pool.exerciseSuggestions, 3),
-    nextVibrationMode: pool.vibrationModes[Math.floor(Math.random() * pool.vibrationModes.length)],
-    lang: resolveLang(lang),
-  }
-}
-
-/**
- * 生成虚拟恋人消息 (Mock)
- */
-export async function generateLoverMessage(_promptPayload, _apiKeyOverride = '') {
-  console.log('📦 [MockProvider] 返回模拟消息')
-  const activeLang = resolveLang(_promptPayload?.lang || _promptPayload?.context?.lang)
-  const pool = MOCK_MESSAGES[activeLang]
-
-  // 模拟随机延迟（更真实）
-  await new Promise((resolve) => setTimeout(resolve, Math.random() * 500 + 200))
-
-  let randomIndex = Math.floor(Math.random() * pool.length)
-  if (pool.length > 1 && randomIndex === lastMessageIndexByLang[activeLang]) {
-    randomIndex = (randomIndex + 1) % pool.length
-  }
-  lastMessageIndexByLang[activeLang] = randomIndex
-  const mockMessage = pool[randomIndex]
-
-  return {
-    text: mockMessage.text,
-    mood: mockMessage.mood,
+    ...pick(STORY_POOL[activeLang]),
     lang: activeLang,
   }
 }
 
-/**
- * 生成健康计划 (Mock)
- */
-export async function generateHealthPlan(_promptPayload, _apiKeyOverride = '') {
-  console.log('📦 [MockProvider] 返回模拟健康计划')
-  const activeLang = resolveLang(_promptPayload?.lang || _promptPayload?.context?.lang)
-
-  // 模拟随机延迟（更真实）
-  await new Promise((resolve) => setTimeout(resolve, Math.random() * 800 + 300))
-
-  let plan = buildRandomHealthPlan(activeLang)
-  const pool = HEALTH_PLAN_POOLS[activeLang]
-  if (pool.dietSuggestions.length >= 4 && pool.exerciseSuggestions.length >= 3) {
-    let attempts = 0
-    while (createHealthFingerprint(plan) === lastHealthFingerprintByLang[activeLang] && attempts < 3) {
-      plan = buildRandomHealthPlan(activeLang)
-      attempts += 1
-    }
-  }
-
-  lastHealthFingerprintByLang[activeLang] = createHealthFingerprint(plan)
-  return plan
+export async function generateLoverMessage(promptPayload = {}) {
+  return generateStory(promptPayload)
 }
 
-/**
- * 获取社区帖子 (Mock)
- */
-export async function getCommunityPosts(tab, page, limit) {
-  console.log('📦 [MockProvider] 返回社区帖子 (mock)')
-
-  // 模拟随机延迟（更真实）
-  await new Promise((resolve) => setTimeout(resolve, Math.random() * 600 + 200))
-
-  const { getPostsByTab } = await import('../data/communityData.js')
-  const result = getPostsByTab(tab, page, limit)
-
+export async function generateHealthPlan(promptPayload = {}) {
+  console.log('📦 [MockProvider] 返回阅读成长计划')
+  const activeLang = resolveLang(promptPayload?.lang)
+  await new Promise((resolve) => setTimeout(resolve, Math.random() * 500 + 200))
   return {
-    ...result,
+    ...pick(READING_PLAN_POOL[activeLang]),
+    lang: activeLang,
+  }
+}
+
+export async function getCommunityPosts(tab, page, limit) {
+  console.log('📦 [MockProvider] 返回故事广场帖子')
+  await new Promise((resolve) => setTimeout(resolve, Math.random() * 300 + 120))
+  const { getPostsByTab } = await import('../data/communityData.js')
+  return {
+    ...getPostsByTab(tab, page, limit),
     _provider: 'mock',
   }
 }
 
 export const mockProvider = {
+  generateStory,
   generateLoverMessage,
   generateHealthPlan,
   getCommunityPosts,

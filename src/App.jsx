@@ -5,7 +5,7 @@
  *   • 引入 AppProvider（全局货币 + 会员等级状态）
  *   • 新增 /recharge 路由（位于 Layout 外，无底部导航）
  *
- * TODO: 添加用户账户系统与亲密度持久化（localStorage / 后端 API）
+ * TODO: 添加用户账户系统与故事书架持久化（localStorage / 后端 API）
  */
 import { Routes, Route, Navigate } from 'react-router-dom'
 import { AppProvider, useApp } from './context/AppContext'
@@ -34,7 +34,7 @@ import ReferralPage      from './pages/ReferralPage'
 /** 手机宽度约束壳 — 用于 Layout 外的全屏子页面 */
 function PageShell({ children }) {
   return (
-    <div className="min-h-screen bg-[#050305] flex justify-center">
+    <div className="min-h-screen bg-[#EAF8FF] flex justify-center">
       <div className="relative w-full max-w-[430px] min-h-screen overflow-hidden">
         {children}
       </div>
@@ -76,7 +76,7 @@ export default function App() {
         <Route path="/ai-voice"       element={<PageShell><AIVoicePage /></PageShell>} />
         <Route path="/player"         element={<PageShell><PlayerPage /></PageShell>} />
         <Route path="/chat"           element={<PageShell><ChatPage /></PageShell>} />
-        <Route path="ai-lover/chat"  element={<PageShell><ChatPage /></PageShell>} />
+        <Route path="/story/chat"     element={<PageShell><ChatPage /></PageShell>} />
         <Route path="/help"           element={<PageShell><HelpCenterPage /></PageShell>} />
         <Route path="/referral"       element={<PageShell><ReferralPage /></PageShell>} />
 

@@ -3,8 +3,17 @@
  */
 
 export const PROVIDER_CONFIG = {
+  story: {
+    primary: process.env.STORY_PROVIDER || process.env.LOVER_PROVIDER || 'grok',
+    fallback: 'fallback',
+    timeouts: {
+      primary: Number(process.env.STORY_GROK_TIMEOUT || process.env.LOVER_GROK_TIMEOUT || 6000),
+      fallback: Number(process.env.STORY_FALLBACK_TIMEOUT || process.env.LOVER_FALLBACK_TIMEOUT || 1500),
+    },
+  },
+
   lover: {
-    primary: process.env.LOVER_PROVIDER || 'grok',
+    primary: process.env.LOVER_PROVIDER || process.env.STORY_PROVIDER || 'grok',
     fallback: 'fallback',
     timeouts: {
       primary: Number(process.env.LOVER_GROK_TIMEOUT || 6000),

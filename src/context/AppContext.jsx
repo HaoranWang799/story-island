@@ -4,7 +4,7 @@
  * 提供：
  *   • coins / setCoins       金币余额
  *   • diamonds / setDiamonds 钻石余额
- *   • userLevel / setUserLevel 会员等级（'心动会员' | '热恋会员' | '灵魂伴侣'）
+ *   • userLevel / setUserLevel 会员等级（故事会员 / 家庭会员等）
  *
  * 使用：
  *   - Layout 读取后通过 <Outlet context> 下发给子页面
@@ -30,7 +30,7 @@ export function AppProvider({ children }) {
   const [diamonds, setDiamonds] = useState(320)
 
   // TODO: 接入 /api/user/membership 获取真实会员等级
-  const [userLevel, setUserLevel] = useState('心动会员')
+  const [userLevel, setUserLevel] = useState('故事会员')
 
   // 全局 Toast
   const [toastMessage, setToastMessage] = useState(null)

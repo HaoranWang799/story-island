@@ -14,23 +14,23 @@
  */
 import { useEffect, useLayoutEffect, useRef } from 'react'
 import { Outlet, NavLink, useLocation } from 'react-router-dom'
-import { Home, ShoppingBag, MessageCircle, BarChart2, User } from 'lucide-react'
+import { BookOpen, Library, MessageCircle, BarChart2, User } from 'lucide-react'
 import { useApp } from '../context/AppContext'
 
 const NAV_ITEMS = {
   zh: [
-    { to: '/community', Icon: MessageCircle, label: '社区'    },
-    { to: '/shop',      Icon: ShoppingBag,   label: '商城'    },
-    { to: '/home',      Icon: Home,          label: '首页'    },
-    { to: '/health',    Icon: BarChart2,     label: '健康数据' },
-    { to: '/profile',   Icon: User,          label: '我的'    },
+    { to: '/community', Icon: MessageCircle, label: '广场' },
+    { to: '/shop',      Icon: Library,       label: '商店' },
+    { to: '/home',      Icon: BookOpen,      label: '故事' },
+    { to: '/health',    Icon: BarChart2,     label: '成长' },
+    { to: '/profile',   Icon: User,          label: '书架' },
   ],
   en: [
-    { to: '/community', Icon: MessageCircle, label: 'Community' },
-    { to: '/shop',      Icon: ShoppingBag,   label: 'Shop'      },
-    { to: '/home',      Icon: Home,          label: 'Home'      },
-    { to: '/health',    Icon: BarChart2,     label: 'Health'    },
-    { to: '/profile',   Icon: User,          label: 'Me'        },
+    { to: '/community', Icon: MessageCircle, label: 'Square' },
+    { to: '/shop',      Icon: Library,       label: 'Store' },
+    { to: '/home',      Icon: BookOpen,      label: 'Stories' },
+    { to: '/health',    Icon: BarChart2,     label: 'Growth' },
+    { to: '/profile',   Icon: User,          label: 'Shelf' },
   ],
 }
 
@@ -97,29 +97,28 @@ export default function Layout() {
   }, [location.pathname])
 
   return (
-    <div className="min-h-screen bg-[#050305] flex justify-center">
-      <div className={`relative flex flex-col w-full ${PHONE_W} bg-app-bg min-h-screen`}>
+    <div className="min-h-screen bg-[#EAF8FF] flex justify-center">
+      <div className={`relative flex flex-col w-full ${PHONE_W} bg-app-bg min-h-screen text-[#243245]`}>
 
         {/* ── 固定顶部通栏（仅 App 名称） ── */}
         <header
           className={`
             fixed top-0 left-1/2 -translate-x-1/2
             w-full ${PHONE_W} z-40 h-14
-            bg-[rgba(12,10,12,0.88)] backdrop-blur-md
-            border-b border-[rgba(255,154,203,0.08)]
+            bg-[rgba(255,255,255,0.82)] backdrop-blur-md
+            border-b border-[#BDEBFF]
             flex items-center px-4
           `}
         >
-          {/* App 名称 — 玫瑰色渐变 */}
           <span
-            className="text-[15px] font-light tracking-[0.18em] select-none"
+            className="text-[15px] font-bold tracking-[0.08em] select-none"
             style={{
-              background: 'linear-gradient(90deg, #FF9ACB 0%, #B380FF 100%)',
+              background: 'linear-gradient(90deg, #4DA3FF 0%, #5BBE7A 55%, #A98BFF 100%)',
               WebkitBackgroundClip: 'text',
               WebkitTextFillColor: 'transparent',
             }}
           >
-            {lang === 'en' ? 'YourHer' : '你的她'}
+            {lang === 'en' ? 'StoryPal' : '小小故事岛'}
           </span>
         </header>
 
@@ -137,8 +136,8 @@ export default function Layout() {
           className={`
             fixed bottom-0 left-1/2 -translate-x-1/2
             w-full ${PHONE_W}
-            bg-[rgba(14,10,12,0.92)] backdrop-blur-md
-            border-t border-[rgba(255,154,203,0.12)]
+            bg-[rgba(255,255,255,0.9)] backdrop-blur-md
+            border-t border-[#BDEBFF]
             z-50
           `}
         >
@@ -150,8 +149,8 @@ export default function Layout() {
                   className={({ isActive }) =>
                     `flex flex-col items-center gap-0.5 py-2 w-full transition-colors duration-200 ${
                       isActive
-                        ? 'text-[#FF9ACB]'
-                        : 'text-[rgba(245,240,242,0.45)] hover:text-[rgba(245,240,242,0.75)]'
+                        ? 'text-[#3A8DFF]'
+                        : 'text-[#7A8EA8] hover:text-[#3A8DFF]'
                     }`
                   }
                 >
