@@ -81,7 +81,7 @@ export async function request(path, options = {}) {
 
   if (isStaticOnlyHost() && path.startsWith('/api/')) {
     const error = createApiError(
-      '当前静态站点未配置真实后端 API。请先部署 server，再在前端设置 VITE_API_BASE_URL=https://your-s-her-11-production.up.railway.app',
+      '当前静态站点未配置真实后端 API。请先部署 server，再在前端设置 VITE_API_BASE_URL=https://your-story-island-production.up.railway.app',
       {
         status: 0,
         code: 'API_BASE_URL_MISSING',
